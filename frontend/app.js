@@ -1,0 +1,299 @@
+const STATUSES = ["起票", "作業中", "依頼中", "pending", "done", "canceled"];
+
+const STATUS_COLORS = {
+  "起票":   { bg: "bg-gray-50",   header: "bg-gray-200",   text: "text-gray-700" },
+  "作業中": { bg: "bg-blue-50",   header: "bg-blue-200",   text: "text-blue-800" },
+  "依頼中": { bg: "bg-purple-50", header: "bg-purple-200", text: "text-purple-800" },
+  "pending":{ bg: "bg-yellow-50", header: "bg-yellow-200", text: "text-yellow-800" },
+  "done":   { bg: "bg-green-50",  header: "bg-green-200",  text: "text-green-800" },
+  "canceled":{ bg: "bg-red-50",   header: "bg-red-100",    text: "text-red-700" },
+};
+
+const BADGE_COLORS = {
+  "起票":   "bg-gray-200 text-gray-700",
+  "作業中": "bg-blue-100 text-blue-800",
+  "依頼中": "bg-purple-100 text-purple-800",
+  "pending":"bg-yellow-100 text-yellow-800",
+  "done":   "bg-green-100 text-green-800",
+  "canceled":"bg-red-100 text-red-700",
+};
+
+let currentFilters = {};
+let sortablInstances = [];
+
+// ---------- API ----------
+async function apiFetch(path, opts = {}) {
+  const res = await fetch(`/api${path}`, {
+    headers: { "Content-Type": "application/json" },
+    ...opts,
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || res.statusText);
+  }
+  return res.status === 204 ? null : res.json();
+}
+
+function buildQuery(params) {
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) {
+    if (v === null || v === undefined || v === "") continue;
+    if (Array.isArray(v)) v.forEach(x => q.append(k, x));
+    else q.append(k, v);
+  }
+  return q.toString();
+}
+
+async function fetchTodos(filters = {}) {
+  const qs = buildQuery(filters);
+  return apiFetch(`/todos${qs ? "?" + qs : ""}`);
+}
+
+async function fetchTodo(id) {
+  return apiFetch(`/todos/${id}`);
+}
+
+async function createTodo(data) {
+  return apiFetch("/todos", { method: "POST", body: JSON.stringify(data) });
+}
+
+async function updateTodo(id, data) {
+  return apiFetch(`/todos/${id}`, { method: "PATCH", body: JSON.stringify(data) });
+}
+
+async function undoTodo(id) {
+  return apiFetch(`/todos/${id}/undo`, { method: "POST" });
+}
+
+// ---------- Board ----------
+function buildBoard(todos) {
+  const board = document.getElementById("board");
+  sortablInstances.forEach(s => s.destroy());
+  sortablInstances = [];
+  board.innerHTML = "";
+
+  const byStatus = {};
+  STATUSES.forEach(s => (byStatus[s] = []));
+  todos.forEach(t => {
+    if (byStatus[t.status]) byStatus[t.status].push(t);
+  });
+
+  STATUSES.forEach(status => {
+    const col = document.createElement("div");
+    const c = STATUS_COLORS[status];
+    col.className = `column rounded-xl ${c.bg} flex flex-col`;
+    col.dataset.status = status;
+
+    const cnt = byStatus[status].length;
+    col.innerHTML = `
+      <div class="${c.header} ${c.text} rounded-t-xl px-3 py-2 font-semibold text-sm flex justify-between items-center">
+        <span>${status}</span>
+        <span class="text-xs opacity-70">${cnt}</span>
+      </div>
+      <div class="card-list flex flex-col gap-2 p-2 flex-1" data-status="${status}"></div>
+    `;
+
+    const list = col.querySelector(".card-list");
+    byStatus[status].forEach(t => list.appendChild(buildCard(t)));
+
+    const sortable = Sortable.create(list, {
+      group: "todos",
+      animation: 150,
+      ghostClass: "sortable-ghost",
+      dragClass: "sortable-drag",
+      onEnd: onDragEnd,
+    });
+    sortablInstances.push(sortable);
+
+    board.appendChild(col);
+  });
+}
+
+function buildCard(todo) {
+  const card = document.createElement("div");
+  card.className = "todo-card bg-white rounded-lg shadow-sm p-3 text-sm";
+  card.dataset.id = todo.id;
+
+  const deadline = todo.deadline
+    ? `<p class="text-xs text-gray-400 mt-1">⏰ ${fmtDatetime(todo.deadline)}</p>`
+    : "";
+
+  card.innerHTML = `
+    <div class="flex items-start justify-between gap-1">
+      <p class="font-medium text-gray-800 leading-snug">${escHtml(todo.title)}</p>
+      <button class="btn-edit shrink-0 text-xs text-gray-400 hover:text-blue-600 border rounded px-1.5 py-0.5 ml-1">編集</button>
+    </div>
+    ${deadline}
+  `;
+  card.querySelector(".btn-edit").addEventListener("click", (e) => {
+    e.stopPropagation();
+    openEditModal(todo.id);
+  });
+  return card;
+}
+
+async function onDragEnd(evt) {
+  const id = evt.item.dataset.id;
+  const newStatus = evt.to.dataset.status;
+  if (!id || !newStatus) return;
+  try {
+    await updateTodo(id, { status: newStatus });
+    await reload();
+  } catch (e) {
+    alert("ステータス更新に失敗しました: " + e.message);
+    await reload();
+  }
+}
+
+// ---------- Modal ----------
+function openModal(title, todo = null) {
+  document.getElementById("modal-title").textContent = title;
+  document.getElementById("form-id").value = todo ? todo.current.id : "";
+  document.getElementById("form-title").value = todo ? todo.current.title : "";
+  document.getElementById("form-deadline").value = todo && todo.current.deadline
+    ? todo.current.deadline.slice(0, 16) : "";
+  document.getElementById("form-memo").value = todo ? (todo.current.memo || "") : "";
+
+  const sel = document.getElementById("form-status");
+  sel.innerHTML = STATUSES.map(s =>
+    `<option value="${s}" ${todo && todo.current.status === s ? "selected" : ""}>${s}</option>`
+  ).join("");
+
+  const histSection = document.getElementById("history-section");
+  const histList = document.getElementById("history-list");
+  if (todo && todo.history && todo.history.length > 0) {
+    histSection.classList.remove("hidden");
+    histList.innerHTML = [...todo.history].reverse().map(h => `
+      <li class="flex justify-between">
+        <span>${escHtml(h.snapshot.title)} → <span class="${BADGE_COLORS[h.snapshot.status]} rounded px-1">${h.snapshot.status}</span></span>
+        <span class="text-gray-400">${fmtDatetime(h.saved_at)}</span>
+      </li>
+    `).join("");
+  } else {
+    histSection.classList.add("hidden");
+    histList.innerHTML = "";
+  }
+
+  document.getElementById("modal-todo").classList.remove("hidden");
+  document.getElementById("form-title").focus();
+}
+
+function closeModal() {
+  document.getElementById("modal-todo").classList.add("hidden");
+}
+
+async function openEditModal(id) {
+  const todo = await fetchTodo(id);
+  openModal("Todo 編集", todo);
+}
+
+// ---------- Filter UI ----------
+function buildFilterStatus() {
+  const wrap = document.getElementById("filter-status");
+  wrap.innerHTML = STATUSES.map(s => `
+    <label class="flex items-center gap-1 cursor-pointer">
+      <input type="checkbox" class="filter-status-cb" value="${s}" checked />
+      <span class="text-xs ${BADGE_COLORS[s]} rounded px-1.5 py-0.5">${s}</span>
+    </label>
+  `).join("");
+}
+
+function collectFilters() {
+  const checked = [...document.querySelectorAll(".filter-status-cb:checked")].map(el => el.value);
+  return {
+    status: checked,
+    q: document.getElementById("filter-q").value.trim(),
+    created_from: document.getElementById("filter-created-from").value,
+    created_to: document.getElementById("filter-created-to").value,
+    deadline_from: document.getElementById("filter-deadline-from").value,
+    deadline_to: document.getElementById("filter-deadline-to").value,
+    sort_by: document.getElementById("sort-by").value,
+    sort_order: document.getElementById("sort-order").value,
+  };
+}
+
+// ---------- Helpers ----------
+function fmtDatetime(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  return d.toLocaleString("ja-JP", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+}
+
+function escHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+async function reload() {
+  const todos = await fetchTodos(currentFilters);
+  buildBoard(todos);
+}
+
+// ---------- Init ----------
+buildFilterStatus();
+
+document.getElementById("btn-new-todo").addEventListener("click", () => openModal("Todo 登録"));
+document.getElementById("btn-modal-cancel").addEventListener("click", closeModal);
+document.getElementById("modal-todo").addEventListener("click", (e) => {
+  if (e.target === e.currentTarget) closeModal();
+});
+
+document.getElementById("form-todo").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const id = document.getElementById("form-id").value;
+  const payload = {
+    title: document.getElementById("form-title").value.trim(),
+    status: document.getElementById("form-status").value,
+    deadline: document.getElementById("form-deadline").value || null,
+    memo: document.getElementById("form-memo").value,
+  };
+  try {
+    if (id) {
+      await updateTodo(id, payload);
+    } else {
+      await createTodo(payload);
+    }
+    closeModal();
+    await reload();
+  } catch (err) {
+    alert("保存に失敗しました: " + err.message);
+  }
+});
+
+document.getElementById("btn-undo").addEventListener("click", async () => {
+  const id = document.getElementById("form-id").value;
+  if (!id) return;
+  try {
+    await undoTodo(id);
+    const todo = await fetchTodo(id);
+    openModal("Todo 編集", todo);
+    await reload();
+  } catch (err) {
+    alert("Undo に失敗しました: " + err.message);
+  }
+});
+
+document.getElementById("btn-filter").addEventListener("click", async () => {
+  currentFilters = collectFilters();
+  await reload();
+});
+
+document.getElementById("btn-filter-clear").addEventListener("click", async () => {
+  document.getElementById("filter-q").value = "";
+  document.getElementById("filter-created-from").value = "";
+  document.getElementById("filter-created-to").value = "";
+  document.getElementById("filter-deadline-from").value = "";
+  document.getElementById("filter-deadline-to").value = "";
+  document.querySelectorAll(".filter-status-cb").forEach(cb => (cb.checked = true));
+  document.getElementById("sort-by").value = "updated_at";
+  document.getElementById("sort-order").value = "desc";
+  currentFilters = collectFilters();
+  await reload();
+});
+
+// Initial load
+currentFilters = collectFilters();
+reload();

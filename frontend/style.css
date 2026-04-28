@@ -1,0 +1,27 @@
+.column {
+  min-width: 220px;
+  max-width: 280px;
+}
+
+.card-list {
+  min-height: 60px;
+}
+
+.todo-card {
+  cursor: grab;
+  user-select: none;
+}
+
+.todo-card:active {
+  cursor: grabbing;
+}
+
+.sortable-ghost {
+  opacity: 0.3;
+  background: #bfdbfe;
+}
+
+.sortable-drag {
+  opacity: 0.9;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+}

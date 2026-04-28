@@ -1,0 +1,118 @@
+# Todo管理アプリ "Bibouroku" 要件定義
+
+## Todoフィールド
+- タイトル(必須)
+- 締め切り: 日時指定(空欄可)
+- 作成日時(作成時刻を自動採取)
+- メモ(空欄可)
+- ステータス
+- ID(自動採番: uuid hex)
+
+## ステータス一覧（この順序で表示）
+1. 起票
+2. 作業中
+3. 依頼中
+4. pending
+5. done
+6. canceled  ← 論理削除に相当。物理削除は不要。
+
+## データ保存形式
+- DBは使わないこと
+- JSON形式、1 Todo = 1ファイル
+- 保存先: data/todos/{id}.json
+- インデックスファイル: data/index.json（全Todoのメタ情報を集約、週次変更取得などに使用）
+- 上限なし
+
+### Todoファイル構造
+```json
+{
+  "current": {
+    "id": "...",
+    "title": "...",
+    "status": "...",
+    "deadline": null,
+    "memo": "",
+    "created_at": "...",
+    "updated_at": "..."
+  },
+  "history": [
+    {
+      "version": 1,
+      "saved_at": "...",
+      "snapshot": { ...currentのコピー... }
+    }
+  ]
+}
+```
+
+### 履歴管理方式
+- **スナップショット埋め込み方式**: 更新前のcurrentをhistory配列にpushしてから上書き
+- undo: history末尾からpopしてcurrentに戻す
+- restore: 任意のversionをcurrentに戻す（その前のcurrentはhistoryにpush）
+- 保存件数上限: なし
+
+## UI
+- フロントエンド: Vanilla JS + Tailwind CSS (CDN) + Sortable.js (CDN)
+  - ビルド不要、FastAPIが静的ファイルとして配信
+- Todo登録ボタン（モーダルで入力）
+- Todo一覧表示: カンバン形式、ステータス別カラム
+  - 個別のTodoに編集ボタン
+  - drag & dropでステータスを移動できる（Sortable.js）
+- 編集モーダル内でUndo操作と履歴表示
+
+### 一覧表示のフィルター（AND検索）
+- ステータス（チェックボックス）
+- タイトル/メモ内のテキスト
+- 起票日の期間
+- 締め切りの期間（締め切り未設定のTodoは除外）
+
+### ソート（UIから選択）
+- ソートキー: 更新日時 / 起票日 / 締め切り / タイトル
+- 順序: 昇順 / 降順
+
+## バックエンド REST API (FastAPI)
+| Method | Path | 内容 |
+|--------|------|------|
+| GET    | /api/todos | 一覧取得（フィルター・ソートパラメータ対応） |
+| GET    | /api/todos/{id} | 1件取得（current + history） |
+| POST   | /api/todos | 作成 |
+| PATCH  | /api/todos/{id} | 更新（自動でhistoryに保存） |
+| POST   | /api/todos/{id}/undo | 1つ前の状態に戻す |
+| GET    | /api/todos/{id}/history | 履歴一覧 |
+| POST   | /api/todos/{id}/history/{version}/restore | 指定バージョンに復元 |
+
+### フィルタークエリパラメータ
+- `status` (複数可): ステータス絞り込み
+- `q`: テキスト検索（タイトル・メモ）
+- `created_from`, `created_to`: 起票日期間
+- `deadline_from`, `deadline_to`: 締め切り期間
+- `changed_within_days`: 直近N日以内に更新されたもの（週次変更: 7を指定）
+- `sort_by`: updated_at / created_at / deadline / title / status
+- `sort_order`: asc / desc
+
+## プロジェクト構成
+```
+bibouroku/
+├── backend/
+│   ├── main.py          # FastAPI エントリポイント、静的ファイル配信
+│   ├── routers/
+│   │   └── todos.py     # APIルーター
+│   ├── models.py        # Pydanticモデル
+│   └── storage.py       # JSONファイルI/O層
+├── frontend/
+│   ├── index.html
+│   ├── app.js           # Vanilla JS (ES modules)
+│   └── style.css
+├── data/
+│   ├── index.json
+│   └── todos/           # {id}.json
+├── requirements.txt
+└── Spec.txt
+```
+
+## 起動方法
+```bash
+cd backend
+uvicorn main:app --reload
+```
+ブラウザで http://localhost:8000 を開く
