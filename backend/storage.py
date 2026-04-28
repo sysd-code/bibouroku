@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Optional
 import uuid
 
-from models import TodoData, TodoFile, HistoryEntry, Index, IndexEntry
+from backend.models import TodoData, TodoFile, HistoryEntry, Index, IndexEntry
 
 DATA_DIR = Path(__file__).parent.parent / "data"
 TODOS_DIR = DATA_DIR / "todos"

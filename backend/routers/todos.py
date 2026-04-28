@@ -2,11 +2,8 @@ from datetime import datetime, timedelta
 from typing import Optional
 from fastapi import APIRouter, HTTPException, Query
 
-import sys
-sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent.parent))
-
-import storage
-from models import TodoCreate, TodoUpdate, STATUSES
+import backend.storage as storage
+from backend.models import TodoCreate, TodoUpdate, STATUSES
 
 router = APIRouter(prefix="/api/todos", tags=["todos"])
 
