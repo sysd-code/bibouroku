@@ -281,6 +281,13 @@ document.getElementById("btn-filter").addEventListener("click", async () => {
   await reload();
 });
 
+document.getElementById("filter-q").addEventListener("keydown", async (e) => {
+  if (e.key === "Enter") {
+    currentFilters = collectFilters();
+    await reload();
+  }
+});
+
 document.getElementById("btn-filter-clear").addEventListener("click", async () => {
   document.getElementById("filter-q").value = "";
   document.getElementById("filter-created-from").value = "";
