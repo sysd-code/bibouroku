@@ -101,6 +101,7 @@ function buildBoard(todos) {
       animation: 150,
       ghostClass: "sortable-ghost",
       dragClass: "sortable-drag",
+      onStart: hideCardTooltip,
       onEnd: onDragEnd,
     });
     sortablInstances.push(sortable);
@@ -134,6 +135,8 @@ function buildCard(todo) {
     e.stopPropagation();
     openEditModal(todo.id);
   });
+  card.addEventListener("mousemove", (e) => showCardTooltip(e, card, todo));
+  card.addEventListener("mouseleave", hideCardTooltip);
   return card;
 }
 
@@ -215,6 +218,52 @@ function collectFilters() {
     sort_by: document.getElementById("sort-by").value,
     sort_order: document.getElementById("sort-order").value,
   };
+}
+
+// ---------- Tooltip ----------
+const _cardTooltip = (() => {
+  let el = document.getElementById("card-tooltip");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "card-tooltip";
+    document.body.appendChild(el);
+  }
+  el.style.cssText = "display:none; position:fixed; z-index:9999; background:#fff; border:1px solid #d1d5db; border-radius:8px; box-shadow:0 8px 24px rgba(0,0,0,0.14); padding:12px; max-width:320px; pointer-events:none; font-size:13px; line-height:1.6;";
+  return el;
+})();
+
+let _tooltipCard = null;
+
+function showCardTooltip(e, card, todo) {
+  if (_tooltipCard !== card) {
+    _tooltipCard = card;
+    const titleHtml = `<div style="font-weight:600;color:#1f2937;word-break:break-word;">${escHtml(todo.title)}</div>`;
+    const deadlineHtml = todo.deadline
+      ? `<div style="font-size:11px;color:#9ca3af;margin-top:4px;">⏰ ${fmtDatetime(todo.deadline)}</div>`
+      : "";
+    const memoHtml = todo.memo
+      ? `<hr style="border:none;border-top:1px solid #f3f4f6;margin:8px 0;"/><div style="font-size:12px;color:#374151;white-space:pre-wrap;word-break:break-word;">${escHtml(todo.memo)}</div>`
+      : "";
+    _cardTooltip.innerHTML = titleHtml + deadlineHtml + memoHtml;
+  }
+
+  _cardTooltip.style.display = "block";
+
+  const tw = _cardTooltip.offsetWidth;
+  const th = _cardTooltip.offsetHeight;
+  let left = e.clientX + 14;
+  let top = e.clientY + 14;
+  if (left + tw > window.innerWidth - 8) left = e.clientX - tw - 14;
+  if (top + th > window.innerHeight - 8) top = e.clientY - th - 14;
+  if (left < 8) left = 8;
+  if (top < 8) top = 8;
+  _cardTooltip.style.left = `${left}px`;
+  _cardTooltip.style.top = `${top}px`;
+}
+
+function hideCardTooltip() {
+  _tooltipCard = null;
+  _cardTooltip.style.display = "none";
 }
 
 // ---------- Helpers ----------
