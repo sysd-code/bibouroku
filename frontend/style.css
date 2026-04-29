@@ -25,3 +25,12 @@
   opacity: 0.9;
   box-shadow: 0 8px 24px rgba(0,0,0,0.18);
 }
+
+.card-urgent {
+  border: 2px solid #fb923c; /* orange-400 */
+}
+
+.card-overdue {
+  border: 2px solid #ef4444; /* red-500 */
+  background-color: #fff1f2; /* rose-50 */
+}

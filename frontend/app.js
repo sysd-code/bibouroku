@@ -110,13 +110,30 @@ function buildBoard(todos) {
   });
 }
 
+function deadlineUrgency(deadline) {
+  if (!deadline) return null;
+  const diff = new Date(deadline) - Date.now();
+  if (diff < 0) return "overdue";
+  if (diff < 24 * 60 * 60 * 1000) return "urgent";
+  return null;
+}
+
 function buildCard(todo) {
   const card = document.createElement("div");
-  card.className = "todo-card bg-white rounded-lg shadow-sm p-3 text-sm";
   card.dataset.id = todo.id;
 
+  const urgency = deadlineUrgency(todo.deadline);
+  const urgencyClass = urgency === "overdue" ? "card-overdue"
+                     : urgency === "urgent"  ? "card-urgent"
+                     : "";
+  card.className = `todo-card bg-white rounded-lg shadow-sm p-3 text-sm ${urgencyClass}`.trimEnd();
+
+  const deadlineColor = urgency === "overdue" ? "text-red-500 font-semibold"
+                      : urgency === "urgent"  ? "text-orange-500"
+                      : "text-gray-400";
+  const urgencyIcon = urgency === "overdue" ? "🔴 " : urgency === "urgent" ? "⚠️ " : "";
   const deadline = todo.deadline
-    ? `<p class="text-xs text-gray-400 mt-1">⏰ ${fmtDatetime(todo.deadline)}</p>`
+    ? `<p class="text-xs ${deadlineColor} mt-1">${urgencyIcon}⏰ ${fmtDatetime(todo.deadline)}</p>`
     : "";
 
   const memo = todo.memo
