@@ -13,8 +13,12 @@
 <!-- Header -->
 <header class="bg-white shadow px-6 py-3 flex items-center gap-4">
   <h1 class="text-xl font-bold text-gray-800">Bibouroku</h1>
+  <button id="btn-report"
+    class="ml-auto border border-gray-300 text-gray-700 px-4 py-1.5 rounded-md text-sm hover:bg-gray-50">
+    日報
+  </button>
   <button id="btn-new-todo"
-    class="ml-auto bg-blue-600 text-white px-4 py-1.5 rounded-md text-sm hover:bg-blue-700">
+    class="bg-blue-600 text-white px-4 py-1.5 rounded-md text-sm hover:bg-blue-700">
     + Todo 登録
   </button>
 </header>
@@ -120,6 +124,40 @@
           class="bg-blue-600 text-white px-4 py-1.5 rounded text-sm hover:bg-blue-700">保存</button>
       </div>
     </form>
+  </div>
+</div>
+
+<!-- Modal: Report -->
+<div id="modal-report" class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center">
+  <div class="bg-white rounded-xl shadow-xl w-full max-w-2xl mx-4 p-6 flex flex-col gap-4">
+    <div class="flex items-center justify-between">
+      <h2 class="text-lg font-semibold">日報生成</h2>
+      <button id="btn-report-close" class="text-gray-400 hover:text-gray-600 text-xl leading-none">✕</button>
+    </div>
+
+    <div class="flex flex-wrap gap-2 items-center">
+      <span class="text-sm text-gray-600">対象期間:</span>
+      <button class="report-preset border rounded px-3 py-1 text-sm hover:bg-gray-50" data-days="1">直近1日</button>
+      <button class="report-preset border rounded px-3 py-1 text-sm hover:bg-gray-50" data-days="3">直近3日</button>
+      <button class="report-preset border rounded px-3 py-1 text-sm hover:bg-gray-50" data-days="7">直近7日</button>
+      <div class="flex items-center gap-1">
+        <input id="report-days-input" type="number" min="1" max="365" value="1"
+          class="border rounded px-2 py-1 text-sm w-16 text-center" />
+        <span class="text-sm text-gray-500">日</span>
+      </div>
+      <button id="btn-report-generate"
+        class="bg-blue-600 text-white px-3 py-1.5 rounded text-sm hover:bg-blue-700">生成</button>
+    </div>
+
+    <textarea id="report-output" rows="18" readonly
+      class="w-full border rounded px-3 py-2 text-sm font-mono resize-none bg-gray-50"></textarea>
+
+    <div class="flex justify-end gap-2">
+      <button id="btn-report-copy"
+        class="border px-4 py-1.5 rounded text-sm hover:bg-gray-50">コピー</button>
+      <button id="btn-report-close2"
+        class="bg-gray-700 text-white px-4 py-1.5 rounded text-sm hover:bg-gray-800">閉じる</button>
+    </div>
   </div>
 </div>
 

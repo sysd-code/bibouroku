@@ -7,6 +7,8 @@
 - ステータス別カンバンボード（ドラッグ&ドロップでステータス変更）
 - 更新履歴の保存とUndo機能
 - テキスト・ステータス・日付でのフィルター・ソート
+- カードホバーでタイトル・メモ全文をツールチップ表示
+- 日報生成機能（直近N日の更新Todoをステータス別にまとめてMarkdown出力・コピー）
 - データはJSONファイルで管理（DBなし）
 - ビルド不要のフロントエンド
 
@@ -74,5 +76,6 @@ data/
 | POST | `/api/todos/{id}/undo` | 1つ前の状態に戻す |
 | GET | `/api/todos/{id}/history` | 履歴一覧 |
 | POST | `/api/todos/{id}/history/{version}/restore` | 指定バージョンに復元 |
+| GET | `/api/report?days=N` | 直近N日に更新されたTodoを日報用に取得 |
 
 APIドキュメント（Swagger UI）: http://127.0.0.1:8030/docs

@@ -59,7 +59,13 @@
   - 個別のTodoに編集ボタン
   - drag & dropでステータスを移動できる（Sortable.js）
   - カードにメモの先頭を1行プレビュー表示（メモがある場合のみ）
+  - カードにマウスオーバーするとタイトル・締め切り・メモ全文をツールチップ表示（カーソル追従）
 - 編集モーダル内でUndo操作と履歴表示
+- 日報生成機能（ヘッダーの「日報」ボタン）
+  - 対象期間をN日で指定（直近1日 / 3日 / 7日のプリセットあり）
+  - 期間内に更新されたTodoをステータス別に集約し、Markdown形式でテキスト生成
+  - 新規作成・ステータス変化があった場合はその内容を付記
+  - クリップボードへのコピーボタン
 
 ### 一覧表示のフィルター（AND検索）
 - ステータス（チェックボックス）
@@ -81,6 +87,16 @@
 | POST   | /api/todos/{id}/undo | 1つ前の状態に戻す |
 | GET    | /api/todos/{id}/history | 履歴一覧 |
 | POST   | /api/todos/{id}/history/{version}/restore | 指定バージョンに復元 |
+| GET    | /api/report | 日報用データ取得（`days` パラメータで対象期間を指定） |
+
+### /api/report クエリパラメータ
+- `days` (整数, 1〜365, デフォルト1): 直近N日以内に更新されたTodoを返す
+
+#### レスポンス（ReportItem の配列）
+各アイテムに含まれるフィールド: id, title, status, status_from, memo, deadline, created_at, updated_at, created_in_period
+- `status_from`: 期間開始時点のステータス（変化があった場合のみ。変化なし・新規の場合はnull）
+- `created_in_period`: 期間内に新規作成されたTodoの場合 true
+- 返却順: updated_at 降順
 
 ### フィルタークエリパラメータ
 - `status` (複数可): ステータス絞り込み
@@ -110,7 +126,8 @@ bibouroku/
 ├── backend/
 │   ├── main.py          # FastAPI エントリポイント、静的ファイル配信
 │   ├── routers/
-│   │   └── todos.py     # APIルーター
+│   │   ├── todos.py     # Todo CRUD APIルーター
+│   │   └── report.py    # 日報用APIルーター
 │   ├── models.py        # Pydanticモデル
 │   └── storage.py       # JSONファイルI/O層
 ├── frontend/

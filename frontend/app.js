@@ -220,6 +220,99 @@ function collectFilters() {
   };
 }
 
+// ---------- Report ----------
+async function fetchReport(days) {
+  return apiFetch(`/report?days=${days}`);
+}
+
+function buildReportText(items, days) {
+  const today = new Date().toLocaleDateString("ja-JP", {
+    year: "numeric", month: "2-digit", day: "2-digit",
+  });
+
+  if (items.length === 0) {
+    return `# 日報 ${today}（直近${days}日）\n\n対象期間に更新された Todo はありません。`;
+  }
+
+  const lines = [`# 日報 ${today}（直近${days}日）`, ""];
+
+  const SECTIONS = [
+    { status: "done",     label: "## 完了" },
+    { status: "作業中",   label: "## 進行中（作業中）" },
+    { status: "依頼中",   label: "## 依頼中" },
+    { status: "pending",  label: "## pending" },
+    { status: "起票",     label: "## 起票" },
+    { status: "canceled", label: "## キャンセル" },
+  ];
+
+  for (const { status, label } of SECTIONS) {
+    const group = items.filter(i => i.status === status);
+    if (group.length === 0) continue;
+    lines.push(label);
+    for (const item of group) {
+      let suffix = "";
+      if (item.created_in_period) {
+        suffix = "（新規）";
+      } else if (item.status_from) {
+        suffix = `（${item.status_from} → ${item.status}）`;
+      }
+      lines.push(`- ${item.title}${suffix}`);
+      if (item.memo && item.memo.trim()) {
+        item.memo.trim().split("\n").forEach(l => lines.push(`  ${l}`));
+      }
+    }
+    lines.push("");
+  }
+
+  return lines.join("\n").trimEnd();
+}
+
+async function doGenerateReport() {
+  const days = Math.max(1, parseInt(document.getElementById("report-days-input").value) || 1);
+  const output = document.getElementById("report-output");
+  output.value = "生成中...";
+  try {
+    const items = await fetchReport(days);
+    output.value = buildReportText(items, days);
+  } catch (e) {
+    output.value = "エラー: " + e.message;
+  }
+}
+
+document.getElementById("btn-report").addEventListener("click", () => {
+  document.getElementById("modal-report").classList.remove("hidden");
+  document.getElementById("report-output").value = "";
+});
+
+["btn-report-close", "btn-report-close2"].forEach(id => {
+  document.getElementById(id).addEventListener("click", () => {
+    document.getElementById("modal-report").classList.add("hidden");
+  });
+});
+
+document.getElementById("modal-report").addEventListener("click", (e) => {
+  if (e.target === e.currentTarget) document.getElementById("modal-report").classList.add("hidden");
+});
+
+document.getElementById("btn-report-generate").addEventListener("click", doGenerateReport);
+
+document.querySelectorAll(".report-preset").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.getElementById("report-days-input").value = btn.dataset.days;
+    doGenerateReport();
+  });
+});
+
+document.getElementById("btn-report-copy").addEventListener("click", () => {
+  const text = document.getElementById("report-output").value;
+  if (!text) return;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById("btn-report-copy");
+    btn.textContent = "✓ コピー済";
+    setTimeout(() => { btn.textContent = "コピー"; }, 2000);
+  });
+});
+
 // ---------- Tooltip ----------
 const _cardTooltip = (() => {
   let el = document.getElementById("card-tooltip");
