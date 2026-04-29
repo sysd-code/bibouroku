@@ -62,3 +62,40 @@ port = 8030
 
 `models.py` の `STATUSES` リストで管理: `["起票", "作業中", "依頼中", "pending", "done", "canceled"]`  
 `canceled` が論理削除に相当。物理削除エンドポイントは存在しない。
+
+## MCP サーバー
+
+### 概要
+
+`backend/mcp_server.py` が MCP サーバー本体。Web サーバー（`run.py`）の REST API を `httpx` 経由で呼ぶため、**Web サーバーが起動していること**が前提。
+
+### 登録方法
+
+```bash
+claude mcp add --transport stdio --scope user bibouroku -- \
+  C:\path\to\bibouroku\.venv\Scripts\python.exe \
+  C:\path\to\bibouroku\backend\mcp_server.py
+```
+
+詳細は README.md の「Claude MCP サーバー」セクションを参照。
+
+### 利用可能なツール
+
+| ツール | 説明 |
+|---|---|
+| `list_todos` | 一覧取得（status / q / days でフィルタ可） |
+| `get_todo` | 1件詳細（history 含む） |
+| `create_todo` | 新規作成 |
+| `update_todo` | 更新（ステータス変更含む） |
+| `undo_todo` | 1つ前の状態に戻す |
+| `get_report` | 直近N日の日報を Markdown で返す |
+
+### 動作確認
+
+```bash
+# MCP Inspector でテスト（Web サーバーを先に起動しておくこと）
+.venv\Scripts\python run.py          # 別ターミナルで Web サーバー起動
+.venv\Scripts\mcp dev backend\mcp_server.py  # Inspector 起動
+```
+
+Claude Code で `/mcp` を実行すると `bibouroku` サーバーの接続状態を確認できる。

@@ -65,6 +65,42 @@ data/
 
 各Todoファイルには現在の状態と全更新履歴がまとめて保存されます。
 
+## Claude MCP サーバー
+
+`backend/mcp_server.py` を MCP サーバーとして登録すると、Claude から直接 Todo を操作できます。  
+**前提: Web サーバー (`run.py`) が起動していること。**
+
+### グローバル登録（全プロジェクトで使用可能）
+
+```bash
+# Windows
+claude mcp add --transport stdio --scope user bibouroku -- \
+  C:\path\to\bibouroku\.venv\Scripts\python.exe \
+  C:\path\to\bibouroku\backend\mcp_server.py
+
+# Mac / Linux
+claude mcp add --transport stdio --scope user bibouroku -- \
+  /path/to/bibouroku/.venv/bin/python \
+  /path/to/bibouroku/backend/mcp_server.py
+```
+
+### 登録確認
+
+```bash
+claude mcp list
+```
+
+### 利用可能なツール
+
+| ツール | 説明 |
+|---|---|
+| `list_todos` | 一覧取得（status / q / days でフィルタ可） |
+| `get_todo` | 1件詳細（履歴含む） |
+| `create_todo` | 新規作成 |
+| `update_todo` | 更新（ステータス変更含む） |
+| `undo_todo` | 1つ前の状態に戻す |
+| `get_report` | 直近N日の日報を Markdown で生成 |
+
 ## API
 
 | Method | Path | 内容 |
