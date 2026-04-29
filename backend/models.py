@@ -47,6 +47,7 @@ class IndexEntry(BaseModel):
     title: str
     status: str
     deadline: Optional[datetime] = None
+    memo: Optional[str] = ""
     created_at: datetime
     updated_at: datetime
 

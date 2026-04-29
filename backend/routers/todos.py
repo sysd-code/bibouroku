@@ -2,13 +2,13 @@ from datetime import datetime, timedelta
 from typing import Optional
 from fastapi import APIRouter, HTTPException, Query
 
-import backend.storage as storage
-from backend.models import TodoCreate, TodoUpdate, STATUSES
+import storage
+from models import TodoCreate, TodoUpdate, TodoFile, IndexEntry, STATUSES
 
 router = APIRouter(prefix="/api/todos", tags=["todos"])
 
 
-@router.get("")
+@router.get("", response_model=list[IndexEntry])
 def get_todos(
     status: Optional[list[str]] = Query(default=None),
     q: Optional[str] = None,
@@ -64,7 +64,7 @@ def get_todos(
     return todos
 
 
-@router.get("/{todo_id}")
+@router.get("/{todo_id}", response_model=TodoFile)
 def get_todo(todo_id: str):
     todo_file = storage.load_todo(todo_id)
     if todo_file is None:
@@ -72,7 +72,7 @@ def get_todo(todo_id: str):
     return todo_file
 
 
-@router.post("", status_code=201)
+@router.post("", status_code=201, response_model=TodoFile)
 def create_todo(body: TodoCreate):
     if body.status not in STATUSES:
         raise HTTPException(status_code=400, detail=f"Invalid status: {body.status}")
@@ -85,7 +85,7 @@ def create_todo(body: TodoCreate):
     return todo_file
 
 
-@router.patch("/{todo_id}")
+@router.patch("/{todo_id}", response_model=TodoFile)
 def update_todo(todo_id: str, body: TodoUpdate):
     if body.status is not None and body.status not in STATUSES:
         raise HTTPException(status_code=400, detail=f"Invalid status: {body.status}")
@@ -96,7 +96,7 @@ def update_todo(todo_id: str, body: TodoUpdate):
     return todo_file
 
 
-@router.post("/{todo_id}/undo")
+@router.post("/{todo_id}/undo", response_model=TodoFile)
 def undo_todo(todo_id: str):
     todo_file = storage.undo_todo(todo_id)
     if todo_file is None:
@@ -104,7 +104,7 @@ def undo_todo(todo_id: str):
     return todo_file
 
 
-@router.post("/{todo_id}/history/{version}/restore")
+@router.post("/{todo_id}/history/{version}/restore", response_model=TodoFile)
 def restore_todo(todo_id: str, version: int):
     todo_file = storage.restore_todo(todo_id, version)
     if todo_file is None:

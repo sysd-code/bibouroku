@@ -118,12 +118,17 @@ function buildCard(todo) {
     ? `<p class="text-xs text-gray-400 mt-1">⏰ ${fmtDatetime(todo.deadline)}</p>`
     : "";
 
+  const memo = todo.memo
+    ? `<p class="text-xs text-gray-400 mt-1 truncate">${escHtml(todo.memo)}</p>`
+    : "";
+
   card.innerHTML = `
     <div class="flex items-start justify-between gap-1">
       <p class="font-medium text-gray-800 leading-snug">${escHtml(todo.title)}</p>
       <button class="btn-edit shrink-0 text-xs text-gray-400 hover:text-blue-600 border rounded px-1.5 py-0.5 ml-1">編集</button>
     </div>
     ${deadline}
+    ${memo}
   `;
   card.querySelector(".btn-edit").addEventListener("click", (e) => {
     e.stopPropagation();

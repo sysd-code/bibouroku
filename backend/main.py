@@ -1,11 +1,20 @@
+from contextlib import asynccontextmanager
 from pathlib import Path
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 
-from backend.routers.todos import router as todos_router
+from routers.todos import router as todos_router
+import storage
 
-app = FastAPI(title="Bibouroku Todo API")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    storage.rebuild_index()
+    yield
+
+
+app = FastAPI(title="Bibouroku Todo API", lifespan=lifespan)
 app.include_router(todos_router)
 
 FRONTEND_DIR = Path(__file__).parent.parent / "frontend"

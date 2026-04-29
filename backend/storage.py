@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Optional
 import uuid
 
-from backend.models import TodoData, TodoFile, HistoryEntry, Index, IndexEntry
+from models import TodoData, TodoFile, HistoryEntry, Index, IndexEntry
 
 DATA_DIR = Path(__file__).parent.parent / "data"
 TODOS_DIR = DATA_DIR / "todos"
@@ -38,6 +38,7 @@ def _update_index_entry(todo: TodoData):
         title=todo.title,
         status=todo.status,
         deadline=todo.deadline,
+        memo=todo.memo,
         created_at=todo.created_at,
         updated_at=todo.updated_at,
     )
@@ -135,6 +136,29 @@ def restore_todo(todo_id: str, version: int) -> Optional[TodoFile]:
     todo_file.current = target.snapshot.model_copy(update={"updated_at": datetime.now()})
     save_todo(todo_file)
     return todo_file
+
+
+def rebuild_index():
+    """全todoファイルからindex.jsonを再構築する。フィールド追加時の移行に使用。"""
+    _ensure_dirs()
+    entries = []
+    for path in TODOS_DIR.glob("*.json"):
+        try:
+            todo_file = TodoFile.model_validate_json(path.read_text(encoding="utf-8"))
+            t = todo_file.current
+            entries.append(IndexEntry(
+                id=t.id,
+                title=t.title,
+                status=t.status,
+                deadline=t.deadline,
+                memo=t.memo,
+                created_at=t.created_at,
+                updated_at=t.updated_at,
+            ))
+        except Exception:
+            pass
+    index = Index(todos=entries)
+    _save_index(index)
 
 
 def list_todos() -> Index:

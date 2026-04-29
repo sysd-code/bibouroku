@@ -58,11 +58,12 @@
 - Todo一覧表示: カンバン形式、ステータス別カラム
   - 個別のTodoに編集ボタン
   - drag & dropでステータスを移動できる（Sortable.js）
+  - カードにメモの先頭を1行プレビュー表示（メモがある場合のみ）
 - 編集モーダル内でUndo操作と履歴表示
 
 ### 一覧表示のフィルター（AND検索）
 - ステータス（チェックボックス）
-- タイトル/メモ内のテキスト
+- タイトル/メモ内のテキスト（Enterキーで検索実行）
 - 起票日の期間
 - 締め切りの期間（締め切り未設定のTodoは除外）
 
@@ -90,6 +91,19 @@
 - `sort_by`: updated_at / created_at / deadline / title / status
 - `sort_order`: asc / desc
 
+## インデックスファイル（index.json）の内容
+各エントリに含まれるフィールド: id, title, status, deadline, memo, created_at, updated_at
+- memoはカード一覧のプレビュー表示に使用
+- サーバー起動時に全todoファイルから自動再構築（`rebuild_index()`）
+
+## サーバー設定（config.toml）
+```toml
+[server]
+host = "127.0.0.1"
+port = 8030
+```
+- ファイルが存在しない場合はデフォルト値を使用
+
 ## プロジェクト構成
 ```
 bibouroku/
@@ -106,13 +120,14 @@ bibouroku/
 ├── data/
 │   ├── index.json
 │   └── todos/           # {id}.json
+├── run.py               # 起動スクリプト（config.toml読み込み）
+├── config.toml          # サーバー設定（host/port）
 ├── requirements.txt
 └── Spec.txt
 ```
 
 ## 起動方法
 ```bash
-cd backend
-uvicorn main:app --reload
+.venv\Scripts\python.exe run.py
 ```
-ブラウザで http://localhost:8000 を開く
+ブラウザで http://127.0.0.1:8030 を開く
