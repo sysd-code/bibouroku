@@ -20,6 +20,7 @@ const BADGE_COLORS = {
 
 let currentFilters = {};
 let sortablInstances = [];
+let _currentTodos = [];
 
 // ---------- API ----------
 async function apiFetch(path, opts = {}) {
@@ -237,6 +238,68 @@ function collectFilters() {
   };
 }
 
+// ---------- Export ----------
+function downloadFile(filename, content, mime) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function toCSV(todos) {
+  const BOM = "﻿";
+  const esc = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const headers = ["ID", "タイトル", "ステータス", "締め切り", "メモ", "作成日時", "更新日時"];
+  const rows = todos.map(t => [
+    t.id,
+    t.title,
+    t.status,
+    t.deadline ? t.deadline.slice(0, 16).replace("T", " ") : "",
+    t.memo || "",
+    t.created_at.slice(0, 16).replace("T", " "),
+    t.updated_at.slice(0, 16).replace("T", " "),
+  ].map(esc).join(","));
+  return BOM + [headers.map(esc).join(","), ...rows].join("\r\n");
+}
+
+function toMarkdown(todos) {
+  const today = new Date().toLocaleDateString("ja-JP", { year: "numeric", month: "2-digit", day: "2-digit" });
+  const lines = [`# Bibouroku ${today}`, ""];
+  for (const status of STATUSES) {
+    const group = todos.filter(t => t.status === status);
+    if (group.length === 0) continue;
+    lines.push(`## ${status}（${group.length}件）`);
+    lines.push("| タイトル | 締め切り | メモ |");
+    lines.push("|---|---|---|");
+    for (const t of group) {
+      const dl = t.deadline ? t.deadline.slice(0, 16).replace("T", " ") : "-";
+      const memo = (t.memo || "-").replace(/\n/g, " ").replace(/\|/g, "｜");
+      lines.push(`| ${t.title} | ${dl} | ${memo} |`);
+    }
+    lines.push("");
+  }
+  return lines.join("\n").trimEnd();
+}
+
+document.getElementById("btn-export").addEventListener("click", (e) => {
+  e.stopPropagation();
+  document.getElementById("export-menu").classList.toggle("hidden");
+});
+document.addEventListener("click", () => {
+  document.getElementById("export-menu").classList.add("hidden");
+});
+document.getElementById("btn-export-csv").addEventListener("click", () => {
+  const date = new Date().toISOString().slice(0, 10);
+  downloadFile(`bibouroku-${date}.csv`, toCSV(_currentTodos), "text/csv;charset=utf-8");
+});
+document.getElementById("btn-export-md").addEventListener("click", () => {
+  const date = new Date().toISOString().slice(0, 10);
+  downloadFile(`bibouroku-${date}.md`, toMarkdown(_currentTodos), "text/markdown;charset=utf-8");
+});
+
 // ---------- Report ----------
 async function fetchReport(days) {
   return apiFetch(`/report?days=${days}`);
@@ -393,6 +456,7 @@ function escHtml(str) {
 
 async function reload() {
   const todos = await fetchTodos(currentFilters);
+  _currentTodos = todos;
   buildBoard(todos);
 }
 

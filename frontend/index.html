@@ -13,8 +13,24 @@
 <!-- Header -->
 <header class="bg-white shadow px-6 py-3 flex items-center gap-4">
   <h1 class="text-xl font-bold text-gray-800">Bibouroku</h1>
+  <div id="export-wrap" class="relative ml-auto">
+    <button id="btn-export"
+      class="border border-gray-300 text-gray-700 px-4 py-1.5 rounded-md text-sm hover:bg-gray-50">
+      エクスポート ▾
+    </button>
+    <div id="export-menu" class="hidden absolute right-0 top-full mt-1 bg-white border rounded-lg shadow-lg z-10 py-1">
+      <button id="btn-export-csv"
+        class="block w-full text-left px-4 py-2 text-sm hover:bg-gray-50" style="white-space:nowrap">
+        CSV でダウンロード
+      </button>
+      <button id="btn-export-md"
+        class="block w-full text-left px-4 py-2 text-sm hover:bg-gray-50" style="white-space:nowrap">
+        Markdown でダウンロード
+      </button>
+    </div>
+  </div>
   <button id="btn-report"
-    class="ml-auto border border-gray-300 text-gray-700 px-4 py-1.5 rounded-md text-sm hover:bg-gray-50">
+    class="border border-gray-300 text-gray-700 px-4 py-1.5 rounded-md text-sm hover:bg-gray-50">
     日報
   </button>
   <button id="btn-new-todo"
