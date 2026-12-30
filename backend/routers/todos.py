@@ -89,7 +89,11 @@ def create_todo(body: TodoCreate):
 def update_todo(todo_id: str, body: TodoUpdate):
     if body.status is not None and body.status not in STATUSES:
         raise HTTPException(status_code=400, detail=f"Invalid status: {body.status}")
-    updates = body.model_dump(exclude_none=True)
+    # 未指定の項目は変更しない。明示的な null は、空にできる deadline でのみ有効とする
+    updates = {
+        k: v for k, v in body.model_dump(exclude_unset=True).items()
+        if v is not None or k == "deadline"
+    }
     todo_file = storage.update_todo(todo_id, **updates)
     if todo_file is None:
         raise HTTPException(status_code=404, detail="Todo not found")
