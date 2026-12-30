@@ -1,5 +1,7 @@
-import json
+import os
+import threading
 from datetime import datetime
+from functools import wraps
 from pathlib import Path
 from typing import Optional
 import uuid
@@ -9,6 +11,30 @@ from models import TodoData, TodoFile, HistoryEntry, Index, IndexEntry
 DATA_DIR = Path(__file__).parent.parent / "data"
 TODOS_DIR = DATA_DIR / "todos"
 INDEX_FILE = DATA_DIR / "index.json"
+
+# 書き込みは Web サーバーの1プロセスに集約される（MCP も REST API 経由）ため、
+# プロセス内ロックで足りる。uvicorn を複数 worker で動かす場合はファイルロックが必要。
+_lock = threading.RLock()
+
+
+def _synchronized(func):
+    """読み込み〜保存の全体を排他する。Windows では読み取り中のファイルを
+    置換できないため、読み取り専用の関数にも付ける。"""
+    @wraps(func)
+    def wrapper(*args, **kwargs):
+        with _lock:
+            return func(*args, **kwargs)
+    return wrapper
+
+
+def _write_atomic(path: Path, text: str):
+    """一時ファイルに書いてから置換し、書きかけのファイルが残らないようにする。"""
+    tmp = path.with_name(path.name + ".tmp")
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(text)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, path)
 
 
 def _ensure_dirs():
@@ -26,9 +52,7 @@ def _load_index() -> Index:
 
 
 def _save_index(index: Index):
-    INDEX_FILE.write_text(
-        index.model_dump_json(indent=2), encoding="utf-8"
-    )
+    _write_atomic(INDEX_FILE, index.model_dump_json(indent=2))
 
 
 def _update_index_entry(todo: TodoData):
@@ -53,6 +77,7 @@ def _remove_index_entry(todo_id: str):
     _save_index(index)
 
 
+@_synchronized
 def load_todo(todo_id: str) -> Optional[TodoFile]:
     path = _todo_path(todo_id)
     if not path.exists():
@@ -60,13 +85,15 @@ def load_todo(todo_id: str) -> Optional[TodoFile]:
     return TodoFile.model_validate_json(path.read_text(encoding="utf-8"))
 
 
+@_synchronized
 def save_todo(todo_file: TodoFile):
     _ensure_dirs()
     path = _todo_path(todo_file.current.id)
-    path.write_text(todo_file.model_dump_json(indent=2), encoding="utf-8")
+    _write_atomic(path, todo_file.model_dump_json(indent=2))
     _update_index_entry(todo_file.current)
 
 
+@_synchronized
 def create_todo(title: str, deadline=None, memo: str = "", status: str = "起票") -> TodoFile:
     now = datetime.now()
     todo = TodoData(
@@ -83,6 +110,7 @@ def create_todo(title: str, deadline=None, memo: str = "", status: str = "起票
     return todo_file
 
 
+@_synchronized
 def update_todo(todo_id: str, **kwargs) -> Optional[TodoFile]:
     todo_file = load_todo(todo_id)
     if todo_file is None:
@@ -104,6 +132,7 @@ def update_todo(todo_id: str, **kwargs) -> Optional[TodoFile]:
     return todo_file
 
 
+@_synchronized
 def undo_todo(todo_id: str) -> Optional[TodoFile]:
     todo_file = load_todo(todo_id)
     if todo_file is None or not todo_file.history:
@@ -115,6 +144,7 @@ def undo_todo(todo_id: str) -> Optional[TodoFile]:
     return todo_file
 
 
+@_synchronized
 def restore_todo(todo_id: str, version: int) -> Optional[TodoFile]:
     todo_file = load_todo(todo_id)
     if todo_file is None:
@@ -138,6 +168,7 @@ def restore_todo(todo_id: str, version: int) -> Optional[TodoFile]:
     return todo_file
 
 
+@_synchronized
 def rebuild_index():
     """全todoファイルからindex.jsonを再構築する。フィールド追加時の移行に使用。"""
     _ensure_dirs()
@@ -161,5 +192,6 @@ def rebuild_index():
     _save_index(index)
 
 
+@_synchronized
 def list_todos() -> Index:
     return _load_index()
