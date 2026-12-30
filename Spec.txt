@@ -52,7 +52,7 @@
 - 保存件数上限: なし
 
 ## UI
-- フロントエンド: Vanilla JS + Tailwind CSS (CDN) + Sortable.js (CDN)
+- フロントエンド: Vanilla JS + Tailwind CSS + Sortable.js（frontend/vendor/ に同梱、CDN 不使用）
   - ビルド不要、FastAPIが静的ファイルとして配信
 - Todo登録ボタン（モーダルで入力）
 - Todo一覧表示: カンバン形式、ステータス別カラム

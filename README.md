@@ -11,12 +11,12 @@ MCP経由でClaude codeからTodo管理できつつ、WebUIでカンバンっぽ
 - カードホバーでタイトル・メモ全文をツールチップ表示
 - 日報生成機能（直近N日の更新Todoをステータス別にまとめてMarkdown出力・コピー）
 - データはJSONファイルで管理（DBなし）
-- ビルド不要のフロントエンド
+- 実行時のビルド不要・外部 CDN への接続なし（静的資産を同梱）
 
 ## 技術スタック
 
 - **Backend**: Python / FastAPI
-- **Frontend**: Vanilla JS + Tailwind CSS (CDN) + Sortable.js (CDN)
+- **Frontend**: Vanilla JS + Tailwind CSS + Sortable.js（`frontend/vendor/` に同梱）
 - **データ保存**: JSON（1 Todo = 1ファイル）
 
 ## セットアップ
@@ -53,6 +53,14 @@ python -m venv .venv
 [server]
 host = "127.0.0.1"
 port = 8030
+```
+
+## フロントエンドの変更
+
+`frontend/index.html` や `frontend/app.js` で Tailwind のクラスを追加・変更したときだけ、CSS を再生成してください（Node.js が必要）。
+
+```bash
+npx tailwindcss@3.4.17 --content "./frontend/index.html,./frontend/app.js" -o frontend/vendor/tailwind.css --minify
 ```
 
 ## データ構造
@@ -115,4 +123,4 @@ claude mcp list
 | POST | `/api/todos/{id}/history/{version}/restore` | 指定バージョンに復元 |
 | GET | `/api/report?days=N` | 直近N日に更新されたTodoを日報用に取得 |
 
-APIドキュメント（Swagger UI）: http://127.0.0.1:8030/docs
+API 定義（OpenAPI）: http://127.0.0.1:8030/openapi.json （Swagger UI は外部 CDN を使うため無効化しています）

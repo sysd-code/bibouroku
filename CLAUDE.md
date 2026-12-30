@@ -46,7 +46,7 @@ restore: 指定バージョンを `current` に戻す（その前の `current` �
 
 ### フロントエンド
 
-CDN のみ使用（Tailwind CSS Play CDN・Sortable.js）。ビルドステップなし。`frontend/app.js` が ES modules で動作し、`/api/todos` から IndexEntry を取得してカンバンカードを描画する。個別 Todo の詳細（history など）は編集モーダルを開いたときに `/api/todos/{id}` を取得する。
+外部 CDN は使わず、Tailwind CSS 3.4.17（生成済み CSS）と Sortable.js 1.15.2 を `frontend/vendor/` に同梱。実行時のビルドは不要だが、Tailwind のクラスを追加・変更したら `npx tailwindcss@3.4.17 --content "./frontend/index.html,./frontend/app.js" -o frontend/vendor/tailwind.css --minify` で CSS を再生成する（クラス名は動的に組み立てず完全な文字列で書く）。`frontend/app.js` が ES modules で動作し、`/api/todos` から IndexEntry を取得してカンバンカードを描画する。個別 Todo の詳細（history など）は編集モーダルを開いたときに `/api/todos/{id}` を取得する。
 
 ## 設定
 

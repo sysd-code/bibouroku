@@ -15,7 +15,8 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="Bibouroku Todo API", lifespan=lifespan)
+# /docs と /redoc は外部 CDN の JavaScript を読み込むため無効化する
+app = FastAPI(title="Bibouroku Todo API", lifespan=lifespan, docs_url=None, redoc_url=None)
 app.include_router(todos_router)
 app.include_router(report_router)
 
