@@ -1,6 +1,7 @@
 # Bibouroku
 
 シンプルなTodo管理アプリです。
+MCP経由でClaude codeからTodo管理できつつ、WebUIでカンバンっぽくも管理できるようにしています。
 
 ## 特徴
 
